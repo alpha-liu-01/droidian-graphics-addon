@@ -1,0 +1,34 @@
+droidian-graphics-addon: licences
+
+This repository's own files are under the MIT licence (LICENSE). The files
+below change or build on projects under other licences, and keep those
+licences. The GPL-3.0 text is in licenses/.
+
+GPL-3.0-or-later (changes to phoc and phosh, and a phosh plugin built
+against phosh's own headers)
+  packages/phoc/patches/
+  packages/phosh/patches/
+  packages/phosh-refresh-rate-quick-setting/   (from stone-droidian's and
+      spacewar-droidian's tiles; phosh/ holds headers copied from phosh 0.49)
+
+GPL-3.0 (stone-ut, via stone-droidian and spacewar-droidian)
+  packages/droidian-graphics-config/files/usr/lib/droidian-graphics/display-mode.py
+
+MIT (changes to wlroots and Mesa, under their projects' licence)
+  packages/wlroots/patches/
+  packages/mesa-vulkan-turnip-kgsl/patches/
+      0000 by panxiao81 (Vulkan presenting through libhybris' android_wlegl
+      buffers); 0005, 0009, 0011, 0012, 0013, 0017, 0018 from UTDeck;
+      the others from dolphin-ut and stone-droidian
+
+MIT/X11 (changes to the X.Org server's Xwayland, under its licence)
+  packages/xwayland/patches/
+      0001 and the hybris glamor backend in 0002 are adapted from giuliac-ut
+
+Droidian's repository signing key
+  build/droidian.gpg   Droidian's public key, as Droidian phones ship it in
+                       /etc/apt/trusted.gpg.d/droidian.gpg
+
+The packages these build (wlroots, phoc, phosh, Xwayland, Mesa) are fetched
+from their upstreams at the commits pinned in packages/*/source and keep
+their own licences.

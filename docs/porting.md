@@ -45,7 +45,7 @@ Most of it is found on the phone at boot. These are the steps that are not:
 On an x86 PC with Docker:
 
 1. Once: arm64 emulation. On Ubuntu or Debian: `sudo apt install qemu-user-binfmt`. Check: `docker run --rm --platform linux/arm64 debian:trixie uname -m` prints `aarch64`.
-2. Once: the build container needs Droidian's key and apt method, taken from a phone: copy `/etc/apt/trusted.gpg.d/droidian.gpg` to `build/droidian.gpg`, and `apt-get download apt-transport-droidian` on the phone, saved as `build/apt-transport-droidian_arm64.deb`. Droidian's server serves its index only to that method. (The files are in this repository already; refresh them if Droidian changes its key.)
+2. Once: Droidian's apt method. Droidian's server serves its packages only to its own apt method (`apt-transport-droidian`), which this repository does not redistribute. On a Droidian phone, `apt-get download apt-transport-droidian`, and copy the file to `build/apt-transport-droidian_arm64.deb`. Droidian's signing key (`build/droidian.gpg`, the phone's `/etc/apt/trusted.gpg.d/droidian.gpg`) is included; refresh it if Droidian changes it.
 3. `sh build/build.sh PACKAGE...` (or all: the directories under `packages/`). Sources go to `$ADDON_CACHE`, results to `$ADDON_OUT/<package>/`, a log per package to `$ADDON_OUT/logs/`. Under emulation wlroots takes about 10 minutes, Mesa the longest.
 4. `sh build/make-repo.sh`: the repository in `$ADDON_OUT/repo/`, and `lock/addon-debs.lock`.
 

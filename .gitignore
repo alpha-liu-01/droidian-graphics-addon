@@ -1,1 +1,3 @@
 out/
+# Droidian's apt method, copied from a phone (docs/porting.md, Rebuild).
+build/apt-transport-droidian_arm64.deb
