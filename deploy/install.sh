@@ -36,6 +36,7 @@ apt-get update -q -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/droidian-graph
 provided=$(cat /var/lib/apt/lists/*droidian-graphics-addon*_Packages 2>/dev/null | sed -n 's/^Package: //p' | sort -u)
 PKGS=droidian-graphics-addon
 for p in $provided; do
+    [ "$p" = droidian-graphics-addon ] && continue
     dpkg-query -W -f '${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' && PKGS="$PKGS $p"
 done
 echo "== packages: $PKGS"

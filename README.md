@@ -20,8 +20,8 @@ Nothing in it is specific to one phone: the GPU's node, the refresh rates and th
 
 The packages are built for Droidian 101 (Debian 13), with the wlroots, phoc, phosh and Xwayland versions it ships.
 
-1. Build the apt repository (below), and copy `out/repo/` to the phone, e.g. `/var/local/droidian-graphics-addon-repo`.
-2. On the phone: `sudo DRY_RUN=1 sh deploy/install.sh /var/local/droidian-graphics-addon-repo` shows what apt would do; without `DRY_RUN=1` it installs, after asking. It stops if apt would remove anything.
+1. Download `droidian-graphics-addon-repo-v1.tar.gz` from the [latest release](https://github.com/alpha-liu-01/droidian-graphics-addon/releases/latest) (or build it, below), and unpack it on the phone: `sudo tar -xzf droidian-graphics-addon-repo-v1.tar.gz -C /var/local`.
+2. `sudo DRY_RUN=1 sh /var/local/droidian-graphics-addon-repo/install.sh /var/local/droidian-graphics-addon-repo` shows what apt would do; without `DRY_RUN=1` it installs, after asking. It stops if apt would remove anything.
 3. Restart the session (`sudo systemctl restart phosh.service`; open apps close), then run `droidian-graphics-check` as the user.
 
 `docs/porting.md` has the details, the per-device steps and the usual warnings.
