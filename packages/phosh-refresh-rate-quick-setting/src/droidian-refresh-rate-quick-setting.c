@@ -107,18 +107,24 @@ compare_int (gconstpointer a, gconstpointer b)
 }
 
 
-/* The rate in the helper's "#<index> <hz> Hz" line, or 0 */
+/* The rate in the helper's "[*]#<index> <hz> Hz ..." line (the first line
+ * of out), or 0. Columns are padded with several spaces. */
 static int
 parse_rate (const char *out)
 {
-  g_auto (GStrv) words = NULL;
+  const char *p = out;
 
-  if (out == NULL)
+  if (p == NULL)
     return 0;
-  words = g_strsplit_set (g_strstrip ((char *) out), " \n", -1);
-  if (g_strv_length (words) < 2)
+  while (*p == ' ' || *p == '*')
+    p++;
+  if (*p != '#')
     return 0;
-  return (int) (g_ascii_strtod (words[1], NULL) + 0.5);
+  while (*p && *p != ' ' && *p != '\n')   /* the "#<index>" word */
+    p++;
+  while (*p == ' ')
+    p++;
+  return (int) (g_ascii_strtod (p, NULL) + 0.5);
 }
 
 
@@ -170,11 +176,14 @@ on_helper_done (GObject *source, GAsyncResult *res, gpointer user_data)
   g_autoptr (GError) error = NULL;
   g_autofree char *out = NULL;
   int rate = 0;
+  gboolean ok = FALSE;
 
   if (g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), res, &out, NULL, &error)) {
     if (g_subprocess_get_if_exited (G_SUBPROCESS (source)) &&
-        g_subprocess_get_exit_status (G_SUBPROCESS (source)) == 0)
+        g_subprocess_get_exit_status (G_SUBPROCESS (source)) == 0) {
+      ok = TRUE;
       rate = parse_rate (out);
+    }
     else
       g_warning ("%s failed: %s", HELPER, out ? out : "");
   } else if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
@@ -185,7 +194,7 @@ on_helper_done (GObject *source, GAsyncResult *res, gpointer user_data)
     g_warning ("%s: %s", HELPER, error->message);
   }
 
-  call->done (call->self, rate, rate ? out : NULL);
+  call->done (call->self, rate, ok ? out : NULL);
   g_object_unref (call->self);
   g_free (call);
 }
