@@ -8,12 +8,14 @@ Standards-Version: 4.6.2
 Package: droidian-graphics-addon
 Architecture: all
 Depends: ${misc:Depends}, libwlroots12a, phoc, phosh, xwayland,
- droidian-graphics-config, droidian-graphics-tools
-Recommends: mesa-vulkan-turnip-kgsl, phosh-refresh-rate-quick-setting
+ droidian-graphics-config, droidian-graphics-tools,
+ mesa-vulkan-turnip-kgsl, phosh-refresh-rate-quick-setting
 Description: Graphics stack from stone-droidian and spacewar-droidian
  Pulls in the addon's packages. With the addon's repository pinned above
- Droidian's (priority 1003), apt takes its builds of wlroots, phoc, phosh and
+ Droidian's and a device's own pins (priority 1005), apt takes its builds of wlroots, phoc, phosh and
  Xwayland (version suffix +gfxN): 120 Hz pacing, screenshots, Android buffer
  lifetimes, rotated buffers, X11 programs on the GPU with flips. On Qualcomm
  phones (Adreno, KGSL) also Turnip (Vulkan 1.3), zink-run (OpenGL 4.6), the
- GPU governor and a refresh-rate tile.
+ GPU governor and a refresh-rate tile. Turnip and the tile are dependencies,
+ not recommendations, since Droidian installs no recommendations; on other
+ phones the tile hides itself and Turnip finds no GPU.

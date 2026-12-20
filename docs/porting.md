@@ -16,13 +16,13 @@ Turnip needs Mesa to know the GPU: Adreno 6xx and 7xx are covered (tested: 619, 
 
 ## Install
 
-1. Get the repository: build it (below), or copy a built one (`out/repo/`) to the phone, for example to `/root/droidian-graphics-addon-repo`.
-2. On the phone, as root: `DRY_RUN=1 sh deploy/install.sh /root/droidian-graphics-addon-repo` shows what apt would do. It stops if apt would remove anything.
+1. Get the repository: build it (below), or copy a built one (`out/repo/`) to the phone, for example to `/var/local/droidian-graphics-addon-repo` (not under `/root`: apt reads it as its own user).
+2. On the phone, as root: `DRY_RUN=1 sh deploy/install.sh /var/local/droidian-graphics-addon-repo` shows what apt would do. It stops if apt would remove anything.
 3. The same without `DRY_RUN=1` installs, after asking.
 4. Restart the session (`systemctl restart phosh.service`; open apps close) or reboot.
 5. As the session's user: `droidian-graphics-check`. Each line says OK, WARN or MISSING; see below for the usual WARNs.
 
-If your device repository already carries its own builds of wlroots, phoc, phosh or Xwayland, the addon's pin (1003) replaces them. If yours have patches the addon lacks, add them to `packages/<name>/patches/` and rebuild instead.
+If your device repository already carries its own builds of wlroots, phoc, phosh or Xwayland, the addon's pin (1005) replaces them. If yours have patches the addon lacks, add them to `packages/<name>/patches/` and rebuild instead.
 
 ## Per-device steps
 

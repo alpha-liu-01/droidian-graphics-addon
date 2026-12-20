@@ -1,0 +1,8 @@
+# droidian-graphics-addon: phosh's quick settings with the refresh-rate tile.
+# An override replaces the whole list, so this is Droidian's own list
+# (droidian-phosh-default-settings' 10_ override) plus the tile. A device
+# repository with its own list (a later override file) must add
+# 'droidian-refresh-rate-quick-setting' there. The tile hides itself when the
+# panel offers one rate only.
+[sm.puri.phosh.plugins]
+quick-settings=['dark-mode-quick-setting', 'mobile-data-quick-setting', 'wifi-hotspot-quick-setting', 'droidian-refresh-rate-quick-setting']

@@ -1,3 +1,10 @@
+phosh-refresh-rate-quick-setting (2) unstable; urgency=medium
+
+  * The tile in phosh's quick settings list (15_droidian-graphics-phosh
+    override: Droidian's list plus the tile).
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 16:10:00 -0500
+
 phosh-refresh-rate-quick-setting (1) unstable; urgency=medium
 
   * droidian-graphics-addon: from stone-droidian's 120/60 Hz tile and

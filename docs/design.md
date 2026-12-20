@@ -49,7 +49,7 @@ mobile-power-saver's lists are replaced, not merged, by each override file, per 
 - Rebuilt Droidian packages, version suffix `+gfxN` on Droidian's version: `libwlroots12a`, `phoc`, `phosh` (and its binary siblings), `xwayland`.
 - Own packages: `mesa-vulkan-turnip-kgsl`, `phosh-refresh-rate-quick-setting` (no device name in it), `droidian-graphics-config` (the boot-time probe, governor, refresh-rate apply, nice limit, memory reserve, `zink-run`, mobile-power-saver override), `droidian-graphics-tools`.
 - `droidian-graphics-addon`: the meta-package depending on all of them.
-- The apt repository: a flat repository made with `apt-ftparchive`, served from a directory (`file:`) to start; pinned above Droidian's 1002 so the rebuilt packages win.
+- The apt repository: a flat repository made with `apt-ftparchive`, served from a directory (`file:`) to start; pinned at 1005, above Droidian's 1002 and device repositories' 1003, so the rebuilt packages win. Turnip and the tile are hard dependencies of the meta-package: Droidian installs no recommendations.
 
 ## Build
 

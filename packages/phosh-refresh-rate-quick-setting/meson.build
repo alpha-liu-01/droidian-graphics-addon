@@ -24,3 +24,6 @@ conf.set('name', name)
 conf.set('plugins_dir', plugins_dir)
 configure_file(input: name + '.plugin.in', output: name + '.plugin',
   configuration: conf, install: true, install_dir: plugins_dir)
+
+install_data('schemas/15_droidian-graphics-phosh.gschema.override',
+  install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')

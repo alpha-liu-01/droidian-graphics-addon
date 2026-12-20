@@ -1,3 +1,10 @@
+droidian-graphics-addon (2) unstable; urgency=medium
+
+  * Turnip and the refresh-rate tile as dependencies: Droidian installs no
+    recommendations (APT::Install-Recommends 0).
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 16:00:00 -0500
+
 droidian-graphics-addon (1) unstable; urgency=medium
 
   * First version.
