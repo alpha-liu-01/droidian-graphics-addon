@@ -1,0 +1,7 @@
+phosh-refresh-rate-quick-setting (1) unstable; urgency=medium
+
+  * droidian-graphics-addon: from stone-droidian's 120/60 Hz tile and
+    spacewar-droidian's 60/90/120 Hz one, with the panel's own rates (from
+    display-mode.py list) and no device names.
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 15:00:00 -0500

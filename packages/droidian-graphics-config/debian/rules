@@ -1,0 +1,12 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_install:
+	mkdir -p debian/droidian-graphics-config
+	cp -a files/. debian/droidian-graphics-config/
+
+# The units are enabled; the refresh-rate one is pulled in by phosh's drop-in.
+override_dh_installsystemd:
+	dh_installsystemd --name=droidian-graphics-gpu-governor
+	dh_installsystemd --name=droidian-graphics-memory-reserve

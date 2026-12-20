@@ -1,0 +1,13 @@
+# Droidian's phosh 0.49.0 (branch group/next/phosh-0.49), as Droidian ships it.
+KIND=git
+NAME=phosh
+URL=https://github.com/droidian/phosh.git
+COMMIT=cf38ab5914364af460e668d598e4ba607fef17ba
+# meson wraps the build would otherwise download: directory=url@commit
+SUBPROJECTS="gvc=https://github.com/droidian/libgnome-volume-control.git@ff0615a1c672d72cf5f12013526512005501d8e3
+libcall-ui=https://gitlab.gnome.org/World/Phosh/libcall-ui.git@5bb3fc2d662285681a54ce4b5bc2ed29a47c8c74"
+VERSION=0.49.0+git20250824213429.cf38ab5.next.phosh.0.49
+GFX=1
+CHANGES="power menu: the screenshot is taken once the menu has closed
+shell: power + volume down takes a screenshot
+screenshot manager: a failed screenshot is finished, so later ones work"

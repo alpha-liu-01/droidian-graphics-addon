@@ -1,0 +1,6 @@
+droidian-graphics-tools (1) unstable; urgency=medium
+
+  * First version: a report of what works, and stone-droidian's GPU and
+    X11 Present measurement tools.
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 15:00:00 -0500

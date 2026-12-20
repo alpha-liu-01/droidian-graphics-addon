@@ -1,0 +1,9 @@
+# droidian-graphics-addon: mobile-power-saver leaves the Adreno GPU's devfreq
+# governor alone. Its switch to powersave and back reset msm-adreno-tz's
+# mod_percent (droidian-graphics-gpu-governor), and msm-adreno-tz idles at
+# the lowest clock anyway. The node's name differs between SoCs; the list
+# holds the known ones (add yours: /sys/class/kgsl/kgsl-3d0/devfreq links to
+# it). An override file replaces a key's whole list, so a device's own
+# override must not set devfreq-blacklist after this one.
+[org.adishatz.Mps]
+devfreq-blacklist=['3d00000.qcom,kgsl-3d0', '5900000.qcom,kgsl-3d0', '5000000.qcom,kgsl-3d0', '2c00000.qcom,kgsl-3d0', '1c00000.qcom,kgsl-3d0']

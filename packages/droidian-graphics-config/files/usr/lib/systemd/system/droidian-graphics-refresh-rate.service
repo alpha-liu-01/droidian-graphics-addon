@@ -1,0 +1,13 @@
+# The saved refresh rate, set between the composer's start and phoc's.
+# BindsTo the composer service, so it runs again whenever that restarts with
+# phosh. Pulled in by phosh.service.d/50-droidian-graphics.conf.
+[Unit]
+Description=droidian-graphics: set the panel's refresh rate before phosh
+After=android-service@hwcomposer.service
+BindsTo=android-service@hwcomposer.service
+Before=phosh.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/droidian-graphics/refresh-rate-apply.sh

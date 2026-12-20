@@ -1,0 +1,22 @@
+Source: droidian-graphics-config
+Section: x11
+Priority: optional
+Maintainer: droidian-graphics-addon <build@localhost>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+
+Package: droidian-graphics-config
+Architecture: all
+Depends: ${misc:Depends}, python3, libgbinder
+Recommends: mesa-vulkan-turnip-kgsl
+Description: Device-neutral graphics settings for Droidian phones
+ Part of droidian-graphics-addon. At boot, it finds what differs between
+ phones and sets:
+  - the Adreno GPU governor's mod_percent for 120 Hz, on the node KGSL links;
+  - the panel's saved (or highest) refresh rate before phoc starts, through
+    Qualcomm's display config interface (display-mode.py);
+  - vm.extra_free_kbytes from the panel size, as stock Android does;
+  - phoc's nice limit, so binder can raise its thread priority.
+ It also ships zink-run (OpenGL 4.6 for one program, on Zink over Turnip) and
+ keeps mobile-power-saver off the GPU's governor. /etc/default/droidian-graphics
+ overrides the values.

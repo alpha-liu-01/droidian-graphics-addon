@@ -1,0 +1,12 @@
+# Debian's xwayland 2:24.1.6-1, as Droidian ships it (no Debian patches).
+KIND=dsc
+NAME=xwayland
+DSC=xwayland_24.1.6-1.dsc
+FILES="xwayland_24.1.6-1.dsc 25f96591e3c3fe674ab830ef0557141658fb14cf91f56defb33ac3420435e368
+xwayland_24.1.6.orig.tar.xz 737e612ca36bbdf415a911644eb7592cf9389846847b47fa46dc705bd754d2d7
+xwayland_24.1.6-1.debian.tar.xz fcfc0c634b7aaaa059c2e9337da2330c6b5c20b084009494d144c34bac9715ef"
+URLBASE=https://snapshot.debian.org/archive/debian/20250701T000000Z/pool/main/x/xwayland
+GFX=1
+CHANGES="glamor: GL_EXT_texture_border_clamp or GLES 3.2 accepted
+a glamor backend for libhybris with DRI3 (X11 programs on the GPU)
+depth-24 windows marked opaque, so Present can flip them"

@@ -1,0 +1,11 @@
+[Unit]
+Description=droidian-graphics: Adreno GPU governor for 120 Hz
+After=android-service@hwcomposer.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/droidian-graphics/gpu-governor.sh
+
+[Install]
+WantedBy=multi-user.target

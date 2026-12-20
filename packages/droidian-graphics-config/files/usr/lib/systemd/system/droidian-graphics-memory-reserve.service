@@ -1,0 +1,11 @@
+[Unit]
+Description=droidian-graphics: free memory reserve for the GPU
+After=systemd-sysctl.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/droidian-graphics/memory-reserve.sh
+
+[Install]
+WantedBy=multi-user.target

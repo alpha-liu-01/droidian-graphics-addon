@@ -1,0 +1,10 @@
+# Mesa 26.3.1's Turnip, built for KGSL, with the addon's debian/ (from
+# stone-droidian) and patches (dolphin-ut's and UTDeck's; README in debian/).
+KIND=git
+NAME=mesa
+URL=https://gitlab.freedesktop.org/mesa/mesa.git
+TAG=mesa-26.3.1
+COMMIT=fec8830e9c94b1d67f3d8469467d5529fb2978cd
+DEBIAN_DIR=yes
+# Files put next to the source: name sha256 url
+EXTRA="wayland-protocols-1.50.tar.xz 4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5 https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.50/downloads/wayland-protocols-1.50.tar.xz"

@@ -1,0 +1,149 @@
+From 8bec19bf6c88e06e0343ae4cdfa00903aa510c54 Mon Sep 17 00:00:00 2001
+From: spacewar-droidian <build@localhost>
+Date: Sat, 19 Dec 2026 14:44:52 -0500
+Subject: [PATCH 1/2] backend/hwcomposer: schedule frames by the measured vsync
+ period
+
+The hwcomposer backend predicts the next vsync as the last vsync
+timestamp plus the refresh period it read when the output was created.
+The composer's active config can be changed from outside, through
+Qualcomm's vendor.display.config IDisplayConfig (the Nothing Phone (1)
+boots in its 60 Hz config, and the port switches it to 120 or 90 Hz);
+frames were then still scheduled at the old period, so a switch from 60
+to 120 Hz kept compositing at 60.
+
+Measure the period from the composer's vsync timestamps: over the last
+16 intervals, the shortest one that at least four of them match within
+5 % (a skipped vsync callback doubles an interval, it never shortens
+one), changed only when it differs by more than 5 %. Schedule frames by
+it once known.
+
+Clients are told the new rate too: wlr_output.refresh (which
+presentation feedback reports) and wl_output's current mode are updated
+on the main loop when the measured period changes, so a GTK frame clock
+paces by the real rate after a switch.
+---
+ backend/hwcomposer/hwcomposer2.c | 36 ++++++++++++++++++++++++++++++--
+ backend/hwcomposer/output.c      | 31 +++++++++++++++++++++++++++
+ include/backend/hwcomposer.h     |  9 ++++++++
+ 3 files changed, 74 insertions(+), 2 deletions(-)
+
+diff --git a/backend/hwcomposer/hwcomposer2.c b/backend/hwcomposer/hwcomposer2.c
+index 3f495334..3a352abe 100644
+--- a/backend/hwcomposer/hwcomposer2.c
++++ b/backend/hwcomposer/hwcomposer2.c
+@@ -57,8 +57,40 @@ static void hwcomposer2_vsync_callback(HWC2EventListener* listener, int32_t sequ
+ 		hwc2_display_t display, int64_t timestamp)
+ {
+ 	struct wlr_hwcomposer_backend_hwc2 *hwc2 = ((hwc_procs_v20 *)listener)->hwc2;
+-
+-	hwc2->hwc_backend.hwc_vsync_last_timestamp = timestamp;
++	struct wlr_hwcomposer_backend *b = &hwc2->hwc_backend;
++	int64_t delta = timestamp - b->hwc_vsync_last_timestamp;
++
++	b->hwc_vsync_last_timestamp = timestamp;
++
++	// Measure the vsync period from the last 16 intervals: the shortest
++	// interval that at least four of them match within 5 %. The composer
++	// sometimes skips a vsync callback, which makes an interval twice as
++	// long, never shorter; so the shortest recurring one is the period.
++	// Intervals outside 4-25 ms (a pause) are not counted.
++	if (delta > 4000000 && delta < 25000000) {
++		b->hwc_vsync_deltas[b->hwc_vsync_delta_next] = delta;
++		b->hwc_vsync_delta_next = (b->hwc_vsync_delta_next + 1) % 16;
++		int64_t best = 0;
++		for (int i = 0; i < 16; i++) {
++			int64_t d = b->hwc_vsync_deltas[i];
++			if (d == 0 || (best && d >= best))
++				continue;
++			int n = 0;
++			for (int j = 0; j < 16; j++) {
++				if (b->hwc_vsync_deltas[j] && llabs(b->hwc_vsync_deltas[j] - d) * 20 < d)
++					n++;
++			}
++			if (n >= 4)
++				best = d;
++		}
++		// A new period only when it differs by more than 5 % from the
++		// current one: the intervals jitter by about 1 %.
++		if (best && (b->hwc_vsync_period == 0 ||
++				llabs(best - b->hwc_vsync_period) * 20 > b->hwc_vsync_period)) {
++			b->hwc_vsync_period = best;
++			wlr_log(WLR_INFO, "hwcomposer2: measured vsync period %" PRId64 " ns", best);
++		}
++	}
+ }
+ 
+ static void hwcomposer2_hotplug_callback(HWC2EventListener* listener, int32_t sequence_id,
+diff --git a/backend/hwcomposer/output.c b/backend/hwcomposer/output.c
+index 241df2a0..aa94237e 100644
+--- a/backend/hwcomposer/output.c
++++ b/backend/hwcomposer/output.c
+@@ -24,6 +24,27 @@
+ 
+ #include <sys/epoll.h>
+ #include <sys/timerfd.h>
++#include <stdlib.h>
++#include <wayland-server-protocol.h>
++
++// Tell clients the refresh rate the panel runs at now: presentation
++// feedback reports wlr_output.refresh, and clients read wl_output's mode.
++// Called on the main loop when the measured vsync period has changed.
++static void update_refresh(struct wlr_hwcomposer_output *output, int32_t mhz) {
++	struct wlr_output *wlr_output = &output->wlr_output;
++	struct wl_resource *resource;
++
++	wlr_log(WLR_INFO, "hwcomposer: output %s now at %d mHz", wlr_output->name, mhz);
++	wlr_output->refresh = mhz;
++	output->frame_delay = 1000000 / mhz;
++	wl_resource_for_each(resource, &wlr_output->resources) {
++		wl_output_send_mode(resource, WL_OUTPUT_MODE_CURRENT,
++			wlr_output->width, wlr_output->height, mhz);
++		if (wl_resource_get_version(resource) >= WL_OUTPUT_DONE_SINCE_VERSION) {
++			wl_output_send_done(resource);
++		}
++	}
++}
+ 
+ static void schedule_frame(struct wlr_hwcomposer_output *output) {
+ 	int64_t time, display_refresh, next_vsync, scheduled_next;
+@@ -33,6 +54,16 @@ static void schedule_frame(struct wlr_hwcomposer_output *output) {
+ 
+ 	time = (now.tv_sec * 1000000000LL) +  now.tv_nsec;
+ 	display_refresh = MIN(output->hwc_refresh, output->hwc_backend->hwc_device_refresh);
++	// The measured period wins: it follows a change of the composer's
++	// active config made after the output was created.
++	if (output->hwc_backend->hwc_vsync_period > 0) {
++		display_refresh = output->hwc_backend->hwc_vsync_period;
++		int32_t mhz = (int32_t)(1000000000000LL / display_refresh);
++		int32_t cur = output->wlr_output.refresh;
++		if (cur <= 0 || llabs((int64_t)mhz - cur) * 20 > cur) {
++			update_refresh(output, mhz);
++		}
++	}
+ 	next_vsync = output->hwc_backend->hwc_vsync_last_timestamp + display_refresh;
+ 
+ 	// We need to schedule the frame render so that it can be hopefully
+diff --git a/include/backend/hwcomposer.h b/include/backend/hwcomposer.h
+index 2751413c..6f2f3545 100644
+--- a/include/backend/hwcomposer.h
++++ b/include/backend/hwcomposer.h
+@@ -42,6 +42,15 @@ struct wlr_hwcomposer_backend {
+ 	int64_t hwc_vsync_last_timestamp;
+ 	// TODO: Also store 'vsyncPeriodNanos' if vsync2_4 is supported
+ 
++	// The vsync period measured from the composer's vsync timestamps, 0
++	// until it is known. The configured one (hwc_refresh) is read once, but
++	// the composer's active config can be changed from outside (Qualcomm's
++	// IDisplayConfig), e.g. from 60 to 120 Hz; frames are then scheduled
++	// by the measured period. Written on the composer's binder thread.
++	int64_t hwc_vsync_period;
++	int64_t hwc_vsync_deltas[16];
++	int hwc_vsync_delta_next;
++
+ 	// A udev instance for panel brightness control
+ 	DroidLeds *droid_leds;
+ 	struct wlr_drm_format_set shm_formats;
+-- 
+2.53.0
+

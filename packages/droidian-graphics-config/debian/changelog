@@ -1,0 +1,7 @@
+droidian-graphics-config (1) unstable; urgency=medium
+
+  * First version: stone-droidian's and spacewar-droidian's graphics
+    settings, finding the GPU node, the refresh rates and the panel size on
+    the phone.
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 15:00:00 -0500

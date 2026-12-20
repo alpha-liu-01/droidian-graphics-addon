@@ -1,0 +1,9 @@
+# Droidian's phoc 0.47.0, as Droidian ships it.
+KIND=git
+NAME=phoc
+URL=https://github.com/droidian/phoc.git
+COMMIT=98211eaaa0cf1987dd55f3f9b6e81418acafa38a
+VERSION=0.47.0-1~git20250520212245.98211ea.next.phosh.0.47
+GFX=1
+CHANGES="render: surfaces that declare themselves opaque are drawn without blending
+render: surfaces are drawn with the inverse of their buffer transform"

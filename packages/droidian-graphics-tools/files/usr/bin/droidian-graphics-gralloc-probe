@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""droidian-graphics-gralloc-probe [MAX_WIDTH]: check gralloc's row pitch.
+
+X11 programs on Turnip hand their buffers to Xwayland through DRI3, and
+Xwayland's hybris backend wraps them in gralloc handles, refusing any row
+pitch but gralloc's. Turnip lays its X11 images out with the pitch gralloc
+would choose (Mesa patch 0017), which assumes Adreno's rule: the width
+rounded up to 64 pixels, plus 256 when that is a multiple of 512. Measured
+the same on the Adreno 619 and 750. This allocates a small buffer at every
+width from 1 to MAX_WIDTH (default 3000), in BGRA_8888 and RGBX_8888, through
+libhybris' gralloc, and reports where gralloc's pitch differs from the rule.
+If it differs, X11 swapchains on this GPU will be refused (or need 0017
+changed). Run it as the session's user.
+"""
+import ctypes, sys
+
+USAGE = 0x100 | 0x200 | 0x800  # HW_TEXTURE | HW_RENDER | HW_COMPOSER
+FORMATS = {"BGRA_8888": 5, "RGBX_8888": 2}
+
+
+def rule(w):
+    p = (w + 63) // 64 * 64
+    return p + 256 if p % 512 == 0 else p
+
+
+def main():
+    top = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
+    g = ctypes.CDLL("libgralloc.so.1")
+    g.hybris_gralloc_initialize.argtypes = [ctypes.c_int]
+    g.hybris_gralloc_allocate.argtypes = [ctypes.c_int] * 4 + [
+        ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_uint32)]
+    g.hybris_gralloc_release.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    g.hybris_gralloc_initialize(0)
+    bad = 0
+    for name, fmt in FORMATS.items():
+        diffs = []
+        for w in range(1, top + 1):
+            h = ctypes.c_void_p()
+            stride = ctypes.c_uint32()
+            r = g.hybris_gralloc_allocate(w, 16, fmt, USAGE, ctypes.byref(h), ctypes.byref(stride))
+            if r != 0 or not h.value:
+                print("%s: allocation failed at width %d (%d)" % (name, w, r))
+                return 2
+            if stride.value != rule(w):
+                diffs.append((w, stride.value, rule(w)))
+            g.hybris_gralloc_release(h, 1)
+        if diffs:
+            bad += 1
+            print("%s: %d of %d widths differ from the rule, first: %s" % (
+                name, len(diffs), top, ", ".join("%d -> %d (rule %d)" % d for d in diffs[:8])))
+        else:
+            print("%s: all widths 1-%d match the rule" % (name, top))
+    return 1 if bad else 0
+
+
+sys.exit(main())

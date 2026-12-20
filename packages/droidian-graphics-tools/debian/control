@@ -1,0 +1,17 @@
+Source: droidian-graphics-tools
+Section: x11
+Priority: optional
+Maintainer: droidian-graphics-addon <build@localhost>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+
+Package: droidian-graphics-tools
+Architecture: all
+Depends: ${misc:Depends}, python3, libxcb1, libxcb-present0
+Recommends: vulkan-tools, mesa-utils, x11-utils
+Description: Checks and measurements for droidian-graphics-addon
+ droidian-graphics-check reports what of the addon works on the phone (GPU
+ governor, refresh rates, memory reserve, Vulkan, X11 through DRI3).
+ droidian-graphics-gpumeasure reports the GPU's busy share, clock and memory
+ while a program runs; droidian-graphics-presentwatch counts X11 Present
+ flips and copies.

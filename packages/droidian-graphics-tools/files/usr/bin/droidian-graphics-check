@@ -1,0 +1,90 @@
+#!/bin/sh
+# droidian-graphics-check: what of droidian-graphics-addon works on this phone.
+# Run it as the session's user (from a terminal in the session, or with the
+# session's WAYLAND_DISPLAY and DISPLAY set), so the Wayland and X11 checks
+# can reach the display. Read only. Each line: OK, WARN, MISSING or INFO.
+ok()   { printf 'OK       %s\n' "$*"; }
+warn() { printf 'WARN     %s\n' "$*"; }
+miss() { printf 'MISSING  %s\n' "$*"; }
+info() { printf 'INFO     %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+echo "== packages"
+for p in libwlroots12a phoc phosh xwayland mesa-vulkan-turnip-kgsl \
+         phosh-refresh-rate-quick-setting droidian-graphics-config droidian-graphics-tools; do
+    v=$(dpkg-query -W -f '${Version}' "$p" 2>/dev/null)
+    case "$v" in
+    '') miss "$p not installed" ;;
+    *+gfx*|*~gfx*) ok "$p $v" ;;
+    *) case "$p" in libwlroots12a|phoc|phosh|xwayland) warn "$p $v (not the addon's build)" ;; *) ok "$p $v" ;; esac ;;
+    esac
+done
+
+echo "== GPU"
+K=/sys/class/kgsl/kgsl-3d0
+if [ -d "$K" ]; then
+    ok "KGSL: $(cat $K/gpu_model 2>/dev/null || echo 'model unknown')"
+    D=$K/devfreq
+    if [ -d "$D" ]; then
+        node=$(basename "$(readlink -f "$D")")
+        gov=$(cat "$D/governor" 2>/dev/null)
+        mod=$(cat "$D/mod_percent" 2>/dev/null)
+        info "devfreq $node, governor $gov, clock $(( $(cat "$D/min_freq") / 1000000 ))-$(( $(cat "$D/max_freq") / 1000000 )) MHz"
+        case "$mod" in
+        '') warn "no mod_percent (governor $gov)" ;;
+        100) warn "mod_percent 100 (droidian-graphics-gpu-governor not applied, or reset by a governor change)" ;;
+        *) ok "mod_percent $mod" ;;
+        esac
+        if have gsettings; then
+            gsettings get org.adishatz.Mps devfreq-blacklist 2>/dev/null | grep -qF "'$node'" &&
+                ok "mobile-power-saver leaves $node alone" ||
+                warn "$node is not in mobile-power-saver's devfreq-blacklist (add it to 15_droidian-graphics.gschema.override)"
+        fi
+    else
+        warn "no KGSL devfreq"
+    fi
+else
+    miss "no KGSL GPU (not an Adreno phone, or another kernel driver): Turnip, zink-run and the governor do not apply"
+fi
+
+echo "== display"
+H=/usr/lib/droidian-graphics/display-mode.py
+if [ -x "$H" ] && list=$("$H" list 2>/dev/null) && [ -n "$list" ]; then
+    rates=$(echo "$list" | sed -n 's/^[ *]*#[0-9]* *\([0-9.]*\) Hz.*/\1/p' | awk '{printf "%d ", $1 + 0.5}')
+    ok "refresh rates: $rates; active: $("$H" get 2>/dev/null)"
+    info "saved choice: $(cat /var/lib/droidian-graphics/refresh-rate 2>/dev/null || echo none)"
+else
+    warn "no Qualcomm display config interface: no refresh-rate tile"
+fi
+nice=$(systemctl show phosh.service -p LimitNICE --value 2>/dev/null)
+[ "$nice" = 0 ] && warn "phosh LimitNICE 0" || ok "phosh LimitNICE ${nice:-?}"
+
+echo "== memory"
+x=$(cat /proc/sys/vm/extra_free_kbytes 2>/dev/null)
+case "$x" in '') info "no vm.extra_free_kbytes in this kernel" ;; 0) warn "vm.extra_free_kbytes 0" ;; *) ok "vm.extra_free_kbytes $x" ;; esac
+
+echo "== Vulkan"
+if have vulkaninfo; then
+    s=$(vulkaninfo --summary 2>/dev/null)
+    name=$(echo "$s" | sed -n 's/^[[:space:]]*deviceName *= *//p' | head -n 1)
+    api=$(echo "$s" | sed -n 's/^[[:space:]]*apiVersion *= *//p' | head -n 1)
+    drv=$(echo "$s" | sed -n 's/^[[:space:]]*driverID *= *//p' | head -n 1)
+    case "$drv" in
+    *TURNIP*) ok "Turnip: $name, Vulkan $api" ;;
+    '') miss "no Vulkan device" ;;
+    *) warn "Vulkan device $name ($drv), not Turnip" ;;
+    esac
+else
+    info "vulkaninfo not installed (vulkan-tools)"
+fi
+
+echo "== X11"
+if [ -n "${DISPLAY:-}" ] && have xdpyinfo; then
+    xdpyinfo -queryExtensions 2>/dev/null | grep -q DRI3 && ok "Xwayland offers DRI3" || warn "Xwayland offers no DRI3 (X11 programs draw on the CPU)"
+    if have glxinfo; then
+        r=$(glxinfo -B 2>/dev/null | sed -n 's/^OpenGL renderer string: //p')
+        case "$r" in *zink*) ok "GLX: $r" ;; '') warn "GLX: no answer" ;; *) warn "GLX: $r" ;; esac
+    fi
+else
+    info "no DISPLAY or no xdpyinfo (x11-utils): X11 not checked"
+fi

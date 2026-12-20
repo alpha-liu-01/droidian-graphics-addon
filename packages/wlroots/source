@@ -1,0 +1,11 @@
+# Droidian's wlroots, as Droidian ships it (branch feature/next/backport-0.18).
+KIND=git
+NAME=wlroots
+URL=https://github.com/droidian/wlroots.git
+COMMIT=bbe45e2bd806e44b4d9b560865c0e9af4147e614
+VERSION=0.17.4-1~git20250516211552.bbe45e2.next.backport.0.18
+GFX=1
+CHANGES="hwcomposer: no wait on the previous present fence; frames scheduled by the measured vsync
+screencopy: copy before the swap with the Android renderer
+gles2: a program of its own for YUV external textures
+android: native buffers kept until their wlr_buffer and EGLImage are gone"
