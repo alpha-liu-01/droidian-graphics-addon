@@ -1,3 +1,9 @@
+droidian-graphics-tools (2) unstable; urgency=medium
+
+  * droidian-graphics-check: rates sorted, the nice limit as a nice value.
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 16:30:00 -0500
+
 droidian-graphics-tools (1) unstable; urgency=medium
 
   * First version: a report of what works, and stone-droidian's GPU and

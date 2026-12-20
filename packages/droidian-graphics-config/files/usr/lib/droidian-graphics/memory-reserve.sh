@@ -17,7 +17,7 @@ if [ -z "$KB" ]; then
     for m in /sys/class/drm/card*-DSI-*/modes /sys/class/drm/card*-*/modes; do
         mode=$(head -n 1 "$m" 2>/dev/null) && [ -n "$mode" ] && break
     done
-    w=${mode%%x*}; h=${mode#*x}; h=${h%%[!0-9]*}
+    w=${mode%%x*}; h=${mode#*x}; h=${h%%[!0-9]*}; mode=${w}x$h
     case "$w$h" in
     ''|*[!0-9]*) echo "memory-reserve: no panel mode found; nothing to do"; exit 0 ;;
     esac

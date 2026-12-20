@@ -49,5 +49,7 @@ fi
 printf 'Install? [y/N] '
 read -r a
 case $a in y|Y|yes) ;; *) echo "not installed"; exit 0 ;; esac
-apt-get install -y $PKGS
+# Replacing a device build with a higher version string counts as a
+# downgrade for apt; the list above showed which.
+apt-get install -y --allow-downgrades $PKGS
 echo "installed. Restart the session (systemctl restart phosh.service; open apps close) or reboot, then run droidian-graphics-check as the user."

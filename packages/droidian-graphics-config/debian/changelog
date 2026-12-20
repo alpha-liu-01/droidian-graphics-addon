@@ -1,3 +1,9 @@
+droidian-graphics-config (2) unstable; urgency=medium
+
+  * memory-reserve: the panel size alone in its log line.
+
+ -- droidian-graphics-addon <build@localhost>  Sun, 20 Dec 2026 16:30:00 -0500
+
 droidian-graphics-config (1) unstable; urgency=medium
 
   * First version: stone-droidian's and spacewar-droidian's graphics

@@ -50,14 +50,18 @@ fi
 echo "== display"
 H=/usr/lib/droidian-graphics/display-mode.py
 if [ -x "$H" ] && list=$("$H" list 2>/dev/null) && [ -n "$list" ]; then
-    rates=$(echo "$list" | sed -n 's/^[ *]*#[0-9]* *\([0-9.]*\) Hz.*/\1/p' | awk '{printf "%d ", $1 + 0.5}')
+    rates=$(echo "$list" | sed -n 's/^[ *]*#[0-9]* *\([0-9.]*\) Hz.*/\1/p' | awk '{printf "%d\n", $1 + 0.5}' | sort -nu | tr '\n' ' ')
     ok "refresh rates: $rates; active: $("$H" get 2>/dev/null)"
     info "saved choice: $(cat /var/lib/droidian-graphics/refresh-rate 2>/dev/null || echo none)"
 else
     warn "no Qualcomm display config interface: no refresh-rate tile"
 fi
 nice=$(systemctl show phosh.service -p LimitNICE --value 2>/dev/null)
-[ "$nice" = 0 ] && warn "phosh LimitNICE 0" || ok "phosh LimitNICE ${nice:-?}"
+# systemd shows the rlimit: 20 - nice (40 is nice -20)
+case "$nice" in
+0|'') warn "phosh LimitNICE ${nice:-unknown} (binder can't raise phoc's thread priority)" ;;
+*) ok "phosh may raise its threads to nice $((20 - nice))" ;;
+esac
 
 echo "== memory"
 x=$(cat /proc/sys/vm/extra_free_kbytes 2>/dev/null)
