@@ -14,6 +14,7 @@
 # and, for all kinds:
 #   EXTRA        files put next to the source: "name sha256 url" lines
 #   DEBIAN_DIR   yes: packages/<package>/debian replaces the source's debian/
+#   CHECK        yes: run the package's build-time tests (default: nocheck)
 #   VERSION, GFX a rebuilt Droidian package becomes VERSION+gfxGFX, with
 #                CHANGES as its changelog entry (VERSION: the version
 #                Droidian ships, which its CI writes; default the source's)
@@ -25,7 +26,7 @@ P=/addon/packages/$PKG
 git config --global --add safe.directory "*"
 [ -f "$P/source" ] || { echo "no $P/source" >&2; exit 1; }
 KIND= NAME= URL= COMMIT= TAG= SUBPROJECTS= DSC= FILES= URLBASE= EXTRA=
-DEBIAN_DIR= VERSION= GFX= CHANGES=
+DEBIAN_DIR= CHECK= VERSION= GFX= CHANGES=
 . "$P/source"
 W=/work/$PKG
 rm -rf "$W" && mkdir -p "$W"
@@ -110,7 +111,11 @@ apt-get update -qq
 mk-build-deps -i -r -t "apt-get -y -q --no-install-recommends" debian/control > "$W/build-deps.log" 2>&1 ||
     { tail -n 30 "$W/build-deps.log" >&2; exit 1; }
 
-export DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)" DEB_BUILD_PROFILES="nocheck nodoc"
+if [ "$CHECK" = yes ]; then
+    export DEB_BUILD_OPTIONS="parallel=$(nproc)" DEB_BUILD_PROFILES="nodoc"
+else
+    export DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)" DEB_BUILD_PROFILES="nocheck nodoc"
+fi
 dpkg-buildpackage -b -us -uc
 
 O=/out/$PKG

@@ -1,3 +1,6 @@
 # This package's own source, in this directory.
 KIND=native
 NAME=phosh-refresh-rate-quick-setting
+# The build test checks that phosh exports every phosh_* symbol the plugin
+# needs (a plugin needing another one stops phosh when it loads).
+CHECK=yes

@@ -14,6 +14,6 @@ phosh-common 0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1 c4ff3e7146fdd
 phosh-dev 0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1 cef2b2ee7ae01813ed25944ca69a5ccc7a4bfc634eeed42ad754fec77b193a72 phosh-dev_0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1_arm64.deb
 phosh-mobile-tweaks 0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1 0dbe8052f0ec2443da55594b945f9856831e29efcd4c45dfecedcd95407b27d5 phosh-mobile-tweaks_0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1_all.deb
 phosh-plugins 0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1 d65e2facf9ffead06657efc858774a38081e4e8c1b0a342fddd2035d194fa48c phosh-plugins_0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1_arm64.deb
-phosh-refresh-rate-quick-setting 2 9841533f4e851c9620cafe8dee50bdc763786aea49756693c4fce7fd80fc8bc9 phosh-refresh-rate-quick-setting_2_arm64.deb
+phosh-refresh-rate-quick-setting 2 95f46ec64c0acc8d0ee623008cab3c92e06eef75e70410b0c89d754b25c782bf phosh-refresh-rate-quick-setting_2_arm64.deb
 phosh 0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1 d12a4da32115586671c481a2b63d97149d317f4d4815bfb8fdfc47290115b2ad phosh_0.49.0+git20250824213429.cf38ab5.next.phosh.0.49+gfx1_arm64.deb
 xwayland 2:24.1.6-1+gfx1 e3b16aa818d2b3c368002e40f698d6e766b863af96b578b676d733966fadd163 xwayland_24.1.6-1+gfx1_arm64.deb
