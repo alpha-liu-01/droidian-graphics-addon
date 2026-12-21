@@ -4,8 +4,10 @@ NAME=wlroots
 URL=https://github.com/droidian/wlroots.git
 COMMIT=bbe45e2bd806e44b4d9b560865c0e9af4147e614
 VERSION=0.17.4-1~git20250516211552.bbe45e2.next.backport.0.18
-GFX=1
-CHANGES="hwcomposer: no wait on the previous present fence; frames scheduled by the measured vsync
+GFX=6
+CHANGES="hwcomposer: the vsync period is the mean of the intervals near their median (SM4375's jittered timestamps made the first estimate flip twice a second), corrected by more than 2 % after a whole window
+hwcomposer: no wait on the previous present fence; frames scheduled by the measured vsync
 screencopy: copy before the swap with the Android renderer
 gles2: a program of its own for YUV external textures
-android: native buffers kept until their wlr_buffer and EGLImage are gone"
+android: native buffers kept until their wlr_buffer and EGLImage are gone
+android: one texture and EGLImage per Android buffer for its life, as the dmabuf path (was a new image on every commit)"

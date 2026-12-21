@@ -1,7 +1,7 @@
-From 8bec19bf6c88e06e0343ae4cdfa00903aa510c54 Mon Sep 17 00:00:00 2001
+From 81a05edded8acd5ae3be501f9390a8e67ddefede Mon Sep 17 00:00:00 2001
 From: spacewar-droidian <build@localhost>
 Date: Sat, 19 Dec 2026 14:44:52 -0500
-Subject: [PATCH 1/2] backend/hwcomposer: schedule frames by the measured vsync
+Subject: [PATCH] backend/hwcomposer: schedule frames by the measured vsync
  period
 
 The hwcomposer backend predicts the next vsync as the last vsync
@@ -13,26 +13,35 @@ frames were then still scheduled at the old period, so a switch from 60
 to 120 Hz kept compositing at 60.
 
 Measure the period from the composer's vsync timestamps: over the last
-16 intervals, the shortest one that at least four of them match within
-5 % (a skipped vsync callback doubles an interval, it never shortens
-one), changed only when it differs by more than 5 %. Schedule frames by
-it once known.
+64 intervals, the mean of those within 30 % of their median, once 16
+are known; changed when it differs by more than 5 %, or by more than
+2 % once a whole window has come since the last change (a window that
+spanned a switch between rates left it at 8.66 ms after a switch from
+60 back to 120 Hz). Schedule frames by it once known. The timestamps jitter: on the Redmi Note 12 5G
+(SM4375) a vsync is often stamped about 1.4 ms early or late, so two
+intervals read 6.9 and 9.8 ms at 120 Hz. Next to each other the error
+cancels in the mean, and a skipped vsync callback (an interval twice as
+long) falls outside the 30 %. (The first version took the shortest
+interval that four of the last 16 matched; on that phone it flipped
+between 6.9 and 8.1 ms twice a second, and every flip moved the frame
+schedule and told clients a new rate: a GTK window drew 78 frames a
+second with the gl renderer, against about 90 before this patch.)
 
 Clients are told the new rate too: wlr_output.refresh (which
 presentation feedback reports) and wl_output's current mode are updated
 on the main loop when the measured period changes, so a GTK frame clock
 paces by the real rate after a switch.
 ---
- backend/hwcomposer/hwcomposer2.c | 36 ++++++++++++++++++++++++++++++--
- backend/hwcomposer/output.c      | 31 +++++++++++++++++++++++++++
- include/backend/hwcomposer.h     |  9 ++++++++
- 3 files changed, 74 insertions(+), 2 deletions(-)
+ backend/hwcomposer/hwcomposer2.c | 60 ++++++++++++++++++++++++++++++--
+ backend/hwcomposer/output.c      | 31 +++++++++++++++++
+ include/backend/hwcomposer.h     | 11 ++++++
+ 3 files changed, 100 insertions(+), 2 deletions(-)
 
 diff --git a/backend/hwcomposer/hwcomposer2.c b/backend/hwcomposer/hwcomposer2.c
-index 3f495334..3a352abe 100644
+index 3f495334..77878fbf 100644
 --- a/backend/hwcomposer/hwcomposer2.c
 +++ b/backend/hwcomposer/hwcomposer2.c
-@@ -57,8 +57,40 @@ static void hwcomposer2_vsync_callback(HWC2EventListener* listener, int32_t sequ
+@@ -57,8 +57,64 @@ static void hwcomposer2_vsync_callback(HWC2EventListener* listener, int32_t sequ
  		hwc2_display_t display, int64_t timestamp)
  {
  	struct wlr_hwcomposer_backend_hwc2 *hwc2 = ((hwc_procs_v20 *)listener)->hwc2;
@@ -43,32 +52,56 @@ index 3f495334..3a352abe 100644
 +
 +	b->hwc_vsync_last_timestamp = timestamp;
 +
-+	// Measure the vsync period from the last 16 intervals: the shortest
-+	// interval that at least four of them match within 5 %. The composer
-+	// sometimes skips a vsync callback, which makes an interval twice as
-+	// long, never shorter; so the shortest recurring one is the period.
-+	// Intervals outside 4-25 ms (a pause) are not counted.
++	// Measure the vsync period from the last 64 intervals: the mean of
++	// those within 30 % of their median. The timestamps jitter (on the
++	// Redmi Note 12 5G a vsync is often stamped 1.4 ms early or late, so
++	// two intervals read 6.9 and 9.8 ms at 120 Hz); next to each other the
++	// error cancels in the mean. A skipped vsync callback makes an
++	// interval twice as long, and falls outside the 30 %. Intervals
++	// outside 4-25 ms (a pause) are not counted. No estimate before 16.
 +	if (delta > 4000000 && delta < 25000000) {
++		int64_t sorted[HWC_VSYNC_DELTAS];
++		int n = 0;
 +		b->hwc_vsync_deltas[b->hwc_vsync_delta_next] = delta;
-+		b->hwc_vsync_delta_next = (b->hwc_vsync_delta_next + 1) % 16;
-+		int64_t best = 0;
-+		for (int i = 0; i < 16; i++) {
++		b->hwc_vsync_delta_next = (b->hwc_vsync_delta_next + 1) % HWC_VSYNC_DELTAS;
++		for (int i = 0; i < HWC_VSYNC_DELTAS; i++) {
 +			int64_t d = b->hwc_vsync_deltas[i];
-+			if (d == 0 || (best && d >= best))
++			if (d == 0)
 +				continue;
-+			int n = 0;
-+			for (int j = 0; j < 16; j++) {
-+				if (b->hwc_vsync_deltas[j] && llabs(b->hwc_vsync_deltas[j] - d) * 20 < d)
-+					n++;
++			// insertion sort: 64 values on the composer's thread
++			int j = n++;
++			while (j > 0 && sorted[j - 1] > d) {
++				sorted[j] = sorted[j - 1];
++				j--;
 +			}
-+			if (n >= 4)
-+				best = d;
++			sorted[j] = d;
 +		}
-+		// A new period only when it differs by more than 5 % from the
-+		// current one: the intervals jitter by about 1 %.
-+		if (best && (b->hwc_vsync_period == 0 ||
-+				llabs(best - b->hwc_vsync_period) * 20 > b->hwc_vsync_period)) {
++		int64_t best = 0;
++		if (n >= 16) {
++			int64_t median = sorted[n / 2], sum = 0;
++			int count = 0;
++			for (int i = 0; i < n; i++) {
++				if (llabs(sorted[i] - median) * 10 < median * 3) {
++					sum += sorted[i];
++					count++;
++				}
++			}
++			if (count >= 8)
++				best = sum / count;
++		}
++		// A new period when it differs by more than 5 % from the current
++		// one (the mean stays within about 1 %), or by more than 2 % once
++		// a whole window has come since the last change: a window that
++		// spanned a switch between rates can leave the estimate a few
++		// percent off (8.66 ms after a switch from 60 back to 120 Hz).
++		if (b->hwc_vsync_since_change < HWC_VSYNC_DELTAS)
++			b->hwc_vsync_since_change++;
++		int64_t cur = b->hwc_vsync_period;
++		if (best && (cur == 0 || llabs(best - cur) * 20 > cur ||
++				(b->hwc_vsync_since_change >= HWC_VSYNC_DELTAS &&
++				 llabs(best - cur) * 50 > cur))) {
 +			b->hwc_vsync_period = best;
++			b->hwc_vsync_since_change = 0;
 +			wlr_log(WLR_INFO, "hwcomposer2: measured vsync period %" PRId64 " ns", best);
 +		}
 +	}
@@ -125,10 +158,10 @@ index 241df2a0..aa94237e 100644
  
  	// We need to schedule the frame render so that it can be hopefully
 diff --git a/include/backend/hwcomposer.h b/include/backend/hwcomposer.h
-index 2751413c..6f2f3545 100644
+index 2751413c..aa687a2e 100644
 --- a/include/backend/hwcomposer.h
 +++ b/include/backend/hwcomposer.h
-@@ -42,6 +42,15 @@ struct wlr_hwcomposer_backend {
+@@ -42,6 +42,17 @@ struct wlr_hwcomposer_backend {
  	int64_t hwc_vsync_last_timestamp;
  	// TODO: Also store 'vsyncPeriodNanos' if vsync2_4 is supported
  
@@ -138,8 +171,10 @@ index 2751413c..6f2f3545 100644
 +	// IDisplayConfig), e.g. from 60 to 120 Hz; frames are then scheduled
 +	// by the measured period. Written on the composer's binder thread.
 +	int64_t hwc_vsync_period;
-+	int64_t hwc_vsync_deltas[16];
++#define HWC_VSYNC_DELTAS 64
++	int64_t hwc_vsync_deltas[HWC_VSYNC_DELTAS];
 +	int hwc_vsync_delta_next;
++	int hwc_vsync_since_change;
 +
  	// A udev instance for panel brightness control
  	DroidLeds *droid_leds;
