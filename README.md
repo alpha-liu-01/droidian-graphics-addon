@@ -2,7 +2,7 @@
 
 The graphics stack built for two Droidian phone ports, [stone-droidian](https://github.com/alpha-liu-01/stone-droidian) (Redmi Note 12 5G) and spacewar-droidian (Nothing Phone (1)), as an addon any Droidian phone can install with apt:
 
-- **Compositor fixes** for phoc's hwcomposer backend: 120 Hz frame pacing (no wait on the previous present fence, frames scheduled by the measured vsync), screenshots without the power menu in them and on power + volume down, Android buffers kept alive until their EGLImage is gone, quarter-turned buffers the right way up.
+- **Compositor fixes** for phoc's hwcomposer backend: 120 Hz frame pacing (no wait on the previous present fence, frames scheduled by the measured vsync), screenshots without the power menu in them and on power + volume down, Android buffers kept alive until their EGLImage is gone and given one EGLImage for their life, quarter-turned buffers the right way up, and upstream phoc's fix for a heap corruption when an app toggles keep-screen-on quickly (it crashed the session, often inside Adreno's driver).
 - **X11 programs on the GPU** through Xwayland (a glamor backend for libhybris with DRI3), with flips for opaque windows.
 - On **Qualcomm phones** (Adreno GPU on the KGSL driver): Vulkan 1.3 through Mesa's Turnip, zero-copy on Wayland; OpenGL 4.6 through Zink (automatic on X11, `zink-run` on Wayland); the GPU governor tuned for 120 Hz; a quick settings tile that switches between the panel's refresh rates.
 - **Tools** that report what works (`droidian-graphics-check`) and measure the GPU, X11 flips and gralloc's buffer layout.

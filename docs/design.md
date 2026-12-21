@@ -17,8 +17,8 @@ Layers: **H** is any Droidian phone on phoc's hwcomposer backend (Halium); **Q**
 
 | Component | What | Layer | Source | On spacewar now |
 |---|---|---|---|---|
-| libwlroots12a | hwcomposer: no wait on the previous present fence (120 Hz); screencopy before the swap; a YUV program of its own; Android buffers kept alive until their EGLImage is gone; frames scheduled by the measured vsync | H | stone `wlroots/0001`–`0007`, spacewar `wlroots/0001` | +stone5+spacewar1 |
-| phoc | opaque surfaces drawn without blending (X11 flips); the inverse of the buffer transform (90°/270° buffers) | H | stone `phoc/0001`–`0002` | +stone2 |
+| libwlroots12a | hwcomposer: no wait on the previous present fence (120 Hz); screencopy before the swap; a YUV program of its own; Android buffers kept alive until their EGLImage is gone; frames scheduled by the measured vsync; one texture and EGLImage per Android buffer for its life (was a new one on every commit) | H | stone `wlroots/0001`–`0007`, spacewar `wlroots/0001` | +stone5+spacewar1 |
+| phoc | opaque surfaces drawn without blending (X11 flips); the inverse of the buffer transform (90°/270° buffers); upstream's idle-inhibit fix `ad8fc0e` (an inhibitor destroyed during its D-Bus call left a listener in freed memory: heap corruption, crashes in Adreno's `libgsl.so`) | H | stone `phoc/0001`–`0002`, upstream phoc `ad8fc0e` | +stone2 |
 | phosh | screenshots: from the power menu after it closes, power + volume down, a failed one freed | H | stone `phosh/0001`–`0004` | +stone1 |
 | xwayland | a glamor backend for libhybris with DRI3 (X11 programs on the GPU), opaque depth-24 windows, flips | H | stone `xwayland/0001`–`0003` | +stone2 |
 | mesa-vulkan-turnip-kgsl | Turnip for KGSL under Debian's Vulkan loader: Vulkan 1.3; presents through `android_wlegl`; zero-copy on Wayland; X11 through DRI3 | Q | stone `packages/mesa-vulkan-turnip-kgsl` | not installed (stone's ~stone3 works on the Adreno 642L, tested unpacked) |
