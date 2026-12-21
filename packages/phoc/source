@@ -4,6 +4,7 @@ NAME=phoc
 URL=https://github.com/droidian/phoc.git
 COMMIT=98211eaaa0cf1987dd55f3f9b6e81418acafa38a
 VERSION=0.47.0-1~git20250520212245.98211ea.next.phosh.0.47
-GFX=1
+GFX=2
 CHANGES="render: surfaces that declare themselves opaque are drawn without blending
-render: surfaces are drawn with the inverse of their buffer transform"
+render: surfaces are drawn with the inverse of their buffer transform
+idle-inhibit: the destroy listener removed when the inhibitor is destroyed (upstream ad8fc0e; a pending D-Bus call left it in freed memory, corrupting the heap)"

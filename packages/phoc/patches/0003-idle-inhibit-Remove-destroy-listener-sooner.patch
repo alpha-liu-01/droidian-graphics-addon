@@ -1,0 +1,42 @@
+From 71b66adacb2d0a2eba8f25711014b09a62322578 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Guido=20G=C3=BCnther?= <agx@sigxcpu.org>
+Date: Sun, 25 May 2025 23:11:31 +0200
+Subject: [PATCH] idle-inhibit: Remove destroy listener sooner
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+If we wait until all refs are dropped in cleanup we can hit wlroots
+listener checks as they run just past destroy.
+
+Signed-off-by: Guido Günther <agx@sigxcpu.org>
+Part-of: <https://gitlab.gnome.org/World/Phosh/phoc/-/merge_requests/599>
+(cherry picked from commit ad8fc0e4ee688a2d4df820d2ddc76e36380db79c)
+---
+ src/idle-inhibit.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/idle-inhibit.c b/src/idle-inhibit.c
+index 8a2ba41..ebbcf83 100644
+--- a/src/idle-inhibit.c
++++ b/src/idle-inhibit.c
+@@ -146,7 +146,6 @@ phoc_idle_inhibitor_v1_cleanup (PhocIdleInhibitorV1 *inhibitor)
+     g_signal_handlers_disconnect_by_data (inhibitor->view, inhibitor);
+ 
+   self->inhibitors_v1 = g_slist_remove (self->inhibitors_v1, inhibitor);
+-  wl_list_remove (&inhibitor->inhibitor_v1_destroy.link);
+ }
+ 
+ 
+@@ -162,6 +161,8 @@ handle_inhibitor_v1_destroy (struct wl_listener *listener, void *data)
+ {
+   PhocIdleInhibitorV1 *inhibitor = wl_container_of (listener, inhibitor, inhibitor_v1_destroy);
+ 
++  wl_list_remove (&inhibitor->inhibitor_v1_destroy.link);
++
+   g_debug ("Idle inhibitor v1 (%p) destroyed", inhibitor);
+   phoc_idle_inhibitor_v1_release (inhibitor);
+ }
+-- 
+2.53.0
+
